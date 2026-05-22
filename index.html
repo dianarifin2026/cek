@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NexusPay - Dashboard Premium & Sistem Referral</title>
+  
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Google Identity Services (Untuk Login dengan Google asli) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    
+    /* Smooth Transition */
+    .transition-all-300 {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-brand-950 text-slate-100 min-h-screen font-sans flex flex-col selection:bg-brand-500 selection:text-white overflow-x-hidden">
+
+  <!-- ================= HEADER UTAMA ================= -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 transition-all-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <i data-lucide="layers" class="w-5.5 h-5.5 text-white"></i>
+        </div>
+        <div>
+          <span class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">NEXUS</span>
+          <span class="text-xs block text-slate-400 font-medium -mt-1">Dashboard v1.2</span>
+        </div>
+      </div>
+      
+      <!-- API Status Badge -->
+      <div class="flex items-center gap-3">
+        <div id="apiStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400 transition-all-300">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse" id="statusDot"></span>
+          <span id="statusText">Mode Demo / Terputus</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= LOADING OVERLAY ================= -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex flex-col items-center justify-center gap-4 hidden transition-all-300">
+    <div class="relative w-16 h-16">
+      <div class="absolute inset-0 rounded-full border-4 border-slate-800"></div>
+      <div class="absolute inset-0 rounded-full border-4 border-brand-500 border-t-transparent animate-spin"></div>
+    </div>
+    <p class="text-slate-300 text-sm font-medium tracking-wide" id="loadingText">Menghubungkan ke server...</p>
+  </div>
+
+  <!-- ================= PANEL TOAST NOTIFIKASI ================= -->
+  <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ================= KONTEN UTAMA ================= -->
+  <main class="flex-grow flex items-center justify-center py-10 px-4">
+    <div class="max-w-7xl w-full mx-auto">
+      
+      <!-- 1. FORM AUTH (LOGIN & REGISTER) -->
+      <div id="authContainer" class="max-w-md mx-auto transition-all-300">
+        
+        <!-- Tab Switcher -->
+        <div class="flex bg-slate-900 p-1.5 rounded-2xl border border-slate-800 mb-6">
+          <button onclick="switchAuthTab('login')" id="tabBtnLogin" class="flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all-300 bg-brand-600 text-white shadow-lg">
+            Masuk Akun
+          </button>
+          <button onclick="switchAuthTab('register')" id="tabBtnRegister" class="flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all-300 text-slate-400 hover:text-white">
+            Daftar Baru
+          </button>
+        </div>
+
+        <!-- CARD UTAMA AUTH -->
+        <div class="bg-slate-900 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-48 h-48 bg-brand-500/10 rounded-full blur-3xl -z-10"></div>
+          
+          <!-- Formulir Login -->
+          <div id="loginFormSection" class="space-y-5">
+            <div class="text-center mb-2">
+              <h2 class="text-2xl font-bold text-white tracking-tight">Selamat Datang Kembali</h2>
+              <p class="text-slate-400 text-xs mt-1">Gunakan Gmail dan kata sandi Anda untuk mengakses dashboard.</p>
+            </div>
+            
+            <form onsubmit="handleAuthSubmit(event, 'login')" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5 tracking-wider uppercase">Alamat Gmail</label>
+                <div class="relative">
+                  <i data-lucide="mail" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                  <input type="email" id="loginGmail" required placeholder="nama@gmail.com" class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-600">
+                </div>
+              </div>
+              
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5 tracking-wider uppercase">Kata Sandi</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                  <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full pl-11 pr-11 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-600">
+                  <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-300 outline-none">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-brand-600/20 transition-all-300 flex items-center justify-center gap-2">
+                <i data-lucide="log-in" class="w-4 h-4"></i> Masuk Sekarang
+              </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="relative flex py-2 items-center">
+              <div class="flex-grow border-t border-slate-800"></div>
+              <span class="flex-shrink mx-4 text-slate-500 text-xs uppercase tracking-wider">Atau masuk dengan</span>
+              <div class="flex-grow border-t border-slate-800"></div>
+            </div>
+
+            <!-- Tombol Google Login -->
+            <div class="flex justify-center flex-col items-center gap-2">
+              <div id="googleBtnLogin" class="w-full flex justify-center"></div>
+              <!-- Tombol simulasi cadangan jika Client ID tidak diset/error -->
+              <button onclick="simulateGoogleAuth()" class="w-full py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300 transition-all-300 flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+                  <g transform="matrix(1, 0, 0, 1, 0, 0)">
+                    <path d="M21.35,11.1H12v2.7h5.38C16.88,15.54,14.73,17,12,17c-3.08,0-5.7-2.08-6.63-4.88c-0.23-0.72-0.37-1.48-0.37-2.28s0.14-1.56,0.37-2.28c0.93-2.8,3.55-4.88,6.63-4.88c1.96,0,3.61,0.72,4.92,1.88l2.11-2.11C17.37,1.04,14.86,0,12,0C7.38,0,3.4,2.67,1.44,6.56C0.52,8.39,0,10.14,0,12s0.52,3.61,1.44,5.44C3.4,21.33,7.38,24,12,24c4.8,0,8.73-3.11,10.04-7.44c0.51-1.48,0.76-3.06,0.76-4.56C22.8,11.7,22.1,11.1,21.35,11.1z" fill="#4285F4"/>
+                  </g>
+                </svg>
+                Masuk Cepat dengan Google (Simulasi)
+              </button>
+            </div>
+          </div>
+
+          <!-- Formulir Register -->
+          <div id="registerFormSection" class="space-y-5 hidden">
+            <div class="text-center mb-2">
+              <h2 class="text-2xl font-bold text-white tracking-tight">Buat Akun Baru</h2>
+              <p class="text-slate-400 text-xs mt-1">Dapatkan bonus saldo langsung senilai <strong>Rp 5.000</strong> saat pendaftaran!</p>
+            </div>
+            
+            <form onsubmit="handleAuthSubmit(event, 'register')" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5 tracking-wider uppercase">Nama Pengguna (Username)</label>
+                <div class="relative">
+                  <i data-lucide="user" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                  <input type="text" id="registerUsername" required minlength="3" placeholder="Contoh: ryan99" class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-600">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5 tracking-wider uppercase">Alamat Gmail</label>
+                <div class="relative">
+                  <i data-lucide="mail" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                  <input type="email" id="registerGmail" required placeholder="nama@gmail.com" class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-600">
+                </div>
+              </div>
+              
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5 tracking-wider uppercase">Kata Sandi (Min. 6 Karakter)</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                  <input type="password" id="registerPassword" required minlength="6" placeholder="••••••••" class="w-full pl-11 pr-11 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-600">
+                  <button type="button" onclick="togglePasswordVisibility('registerPassword', this)" class="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-300 outline-none">
+                    <i data-lucide="eye" class="w-5 h-5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wider uppercase">Kode Referral (Opsional)</label>
+                <div class="relative">
+                  <i data-lucide="gift" class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500"></i>
+                  <input type="text" id="registerReferral" placeholder="Masukkan kode pengundang jika ada" class="w-full pl-11 pr-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-600 uppercase">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-indigo-600/20 transition-all-300 flex items-center justify-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> Daftar Sekarang
+              </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="relative flex py-2 items-center">
+              <div class="flex-grow border-t border-slate-800"></div>
+              <span class="flex-shrink mx-4 text-slate-500 text-xs uppercase tracking-wider">Atau daftar dengan</span>
+              <div class="flex-grow border-t border-slate-800"></div>
+            </div>
+
+            <!-- Tombol Google Signup -->
+            <div class="flex justify-center flex-col items-center gap-2">
+              <div id="googleBtnRegister" class="w-full flex justify-center"></div>
+              <!-- Tombol simulasi cadangan jika Client ID tidak diset/error -->
+              <button onclick="simulateGoogleAuth()" class="w-full py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-semibold text-slate-300 transition-all-300 flex items-center justify-center gap-2">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
+                  <g transform="matrix(1, 0, 0, 1, 0, 0)">
+                    <path d="M21.35,11.1H12v2.7h5.38C16.88,15.54,14.73,17,12,17c-3.08,0-5.7-2.08-6.63-4.88c-0.23-0.72-0.37-1.48-0.37-2.28s0.14-1.56,0.37-2.28c0.93-2.8,3.55-4.88,6.63-4.88c1.96,0,3.61,0.72,4.92,1.88l2.11-2.11C17.37,1.04,14.86,0,12,0C7.38,0,3.4,2.67,1.44,6.56C0.52,8.39,0,10.14,0,12s0.52,3.61,1.44,5.44C3.4,21.33,7.38,24,12,24c4.8,0,8.73-3.11,10.04-7.44c0.51-1.48,0.76-3.06,0.76-4.56C22.8,11.7,22.1,11.1,21.35,11.1z" fill="#4285F4"/>
+                  </g>
+                </svg>
+                Daftar Cepat dengan Google (Simulasi)
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 2. DASHBOARD UTAMA (SETELAH LOGIN BERHASIL) -->
+      <div id="dashboardContainer" class="hidden transition-all-300 space-y-8">
+        
+        <!-- Welcome banner -->
+        <div class="bg-gradient-to-r from-brand-600 via-indigo-600 to-indigo-800 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
+          <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-7 h-7 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-black text-white">Halo, <span id="dashUsername" class="underline decoration-indigo-300 decoration-wavy">User</span>! 👋</h1>
+              <p class="text-indigo-100 text-xs sm:text-sm mt-1" id="dashEmail">user@gmail.com</p>
+            </div>
+          </div>
+          
+          <button onclick="logout()" class="px-5 py-2.5 bg-slate-950/40 hover:bg-slate-950/60 text-white border border-white/10 rounded-xl text-sm font-semibold transition-all-300 flex items-center gap-2">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Akun
+          </button>
+        </div>
+
+        <!-- 3 Baris Info Finansial & Statistik Utama -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          <!-- Card 1: Saldo Utama -->
+          <div class="bg-slate-900 border border-slate-800 p-6 rounded-3xl relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl"></div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Saldo Anda</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="text-3xl font-extrabold text-white tracking-tight" id="dashSaldo">Rp 0</div>
+            <p class="text-slate-500 text-xs mt-1.5 flex items-center gap-1">
+              <i data-lucide="info" class="w-3 h-3 text-slate-400"></i> Saldo terintegrasi real-time.
+            </p>
+          </div>
+
+          <!-- Card 2: Statistik Referral -->
+          <div class="bg-slate-900 border border-slate-800 p-6 rounded-3xl relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-24 h-24 bg-brand-500/5 rounded-full blur-2xl"></div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Teman Bergabung</span>
+              <div class="w-8 h-8 rounded-lg bg-brand-500/10 flex items-center justify-center text-brand-400">
+                <i data-lucide="users" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div class="text-3xl font-extrabold text-white tracking-tight" id="dashRefCount">0 Orang</div>
+            <p class="text-slate-400 text-xs mt-1.5 font-medium">
+              Total komisi: <span class="text-brand-400 font-bold" id="dashRefTotalBonus">Rp 0</span>
+            </p>
+          </div>
+
+          <!-- Card 3: Kode Referral & Link Share -->
+          <div class="bg-slate-900 border border-slate-800 p-6 rounded-3xl relative overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-widest font-semibold">Tautan Referral Anda</span>
+                <span class="text-xs font-extrabold text-brand-400 tracking-wider bg-brand-500/10 px-2.5 py-1 rounded-lg border border-brand-500/10" id="dashRefCode">CODE</span>
+              </div>
+              <p class="text-slate-500 text-xs mb-3">Bagikan tautan ini dan raih bonus <strong>Rp 10.000</strong> per orang!</p>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" readonly id="referralUrlInput" class="bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl text-xs text-slate-300 select-all outline-none flex-grow" value="https://domain.com/?ref=">
+              <button onclick="copyReferralLink()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all-300 flex items-center gap-1.5 shrink-0">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= KAWASAN MISI (Klaim Saldo) ================= -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+          <div class="absolute -top-10 -right-10 w-44 h-44 bg-indigo-500/5 rounded-full blur-2xl"></div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="award" class="text-amber-400 w-6 h-6"></i> Kerjakan Misi Harian
+              </h2>
+              <p class="text-slate-400 text-xs sm:text-sm mt-1">Kunjungi sponsor selama 30 detik untuk klaim bonus langsung senilai <strong>Rp 1.500</strong> per misi harian!</p>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-full bg-slate-950 border border-slate-800 text-xs font-medium text-slate-400">
+              Reset Harian Otomatis
+            </div>
+          </div>
+
+          <!-- Grid 5 Misi Sponsor -->
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4" id="missionGridContainer">
+            <!-- Misi dimuat di JS secara dinamis -->
+          </div>
+        </div>
+
+        <!-- Dashboard Bottom Sections: Withdraw Form & Data Tables -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          <!-- Formulir Withdraw (1 Kolom Kiri) -->
+          <div class="bg-slate-900 border border-slate-800 p-6 sm:p-8 rounded-3xl relative overflow-hidden lg:col-span-1">
+            <h2 class="text-lg font-bold text-white mb-1.5 flex items-center gap-2">
+              <i data-lucide="banknote" class="text-emerald-400 w-5 h-5"></i> Tarik Dana (Withdraw)
+            </h2>
+            <p class="text-slate-400 text-xs mb-6">Ajukan penarikan saldo instan Anda ke e-Wallet atau Bank Lokal terpercaya.</p>
+            
+            <form onsubmit="handleWithdrawSubmit(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wider uppercase">Nama Pemilik Rekening</label>
+                <input type="text" id="wdNama" required placeholder="Contoh: Ryan Pratama" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-700">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wider uppercase">Pilih Metode Pembayaran</label>
+                <select id="wdMetode" required class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 outline-none text-white transition-all-300">
+                  <option value="DANA">DANA (E-Wallet)</option>
+                  <option value="OVO">OVO (E-Wallet)</option>
+                  <option value="GOPAY">GOPAY (E-Wallet)</option>
+                  <option value="SHOPEEPAY">SHOPEEPAY (E-Wallet)</option>
+                  <option value="BANK MANDIRI">Bank Mandiri (Transfer)</option>
+                  <option value="BANK BCA">Bank BCA (Transfer)</option>
+                  <option value="BANK BRI">Bank BRI (Transfer)</option>
+                  <option value="BANK BNI">Bank BNI (Transfer)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wider uppercase">Nomor Rekening / HP</label>
+                <input type="text" id="wdNoRek" required placeholder="08xxxxxxxxxx atau Rek Mandiri" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-700">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1.5 tracking-wider uppercase">Jumlah Penarikan (Rupiah)</label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-bold">Rp</span>
+                  <input type="number" id="wdJumlah" required min="10000" placeholder="Min. 10,000" class="w-full pl-10 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-sm focus:border-brand-500 outline-none text-white transition-all-300 placeholder:text-slate-700">
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-emerald-600/20 transition-all-300 flex items-center justify-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i> Ajukan Penarikan
+              </button>
+            </form>
+          </div>
+
+          <!-- Log Tabel (2 Kolom Kanan) -->
+          <div class="lg:col-span-2 space-y-8">
+            
+            <!-- Riwayat Penarikan Dana -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+              <h3 class="text-md font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="history" class="text-slate-400 w-5 h-5"></i> Log Penarikan Dana
+              </h3>
+              
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-xs font-bold text-slate-400 tracking-wider">
+                      <th class="pb-3 pr-4">ID Transaksi</th>
+                      <th class="pb-3 pr-4">Metode</th>
+                      <th class="pb-3 pr-4">Nominal</th>
+                      <th class="pb-3 pr-4 text-center">Status</th>
+                      <th class="pb-3">Waktu</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableWithdrawBody" class="text-xs divide-y divide-slate-800/50">
+                    <!-- Dinonaktifkan dinamis dari JS -->
+                    <tr>
+                      <td colspan="5" class="py-6 text-center text-slate-500">Belum ada transaksi penarikan dana terdaftar.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Riwayat Referrals -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 relative overflow-hidden">
+              <h3 class="text-md font-bold text-white mb-4 flex items-center gap-2">
+                <i data-lucide="award" class="text-slate-400 w-5 h-5"></i> Daftar Referral Bergabung
+              </h3>
+              
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-xs font-bold text-slate-400 tracking-wider">
+                      <th class="pb-3 pr-4">Username Teman</th>
+                      <th class="pb-3 pr-4">Komisi Bonus</th>
+                      <th class="pb-3">Tanggal Daftar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableReferralBody" class="text-xs divide-y divide-slate-800/50">
+                    <!-- Dinonaktifkan dinamis dari JS -->
+                    <tr>
+                      <td colspan="3" class="py-6 text-center text-slate-500">Belum ada teman yang bergabung melalui referral Anda.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-800 py-6 text-center bg-slate-950 text-slate-600 text-xs mt-auto">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p>&copy; 2026 NexusPay Network. Semua hak cipta dilindungi.</p>
+      <div class="flex gap-4">
+        <a href="#" class="hover:text-slate-400 transition-all-300">Ketentuan Layanan</a>
+        <a href="#" class="hover:text-slate-400 transition-all-300">Kebijakan Privasi</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= LOGIKA JAVASCRIPT WEBSITE ================= -->
+  <script>
+    // =========================================================================
+    // CONFIGURATION / KONEKSI BACKEND UTAMA
+    // Tempelkan URL Web App (Google Apps Script) Anda yang berakhiran "/exec" di bawah ini
+    // =========================================================================
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyglupiJI-AAd1gPJySijn6AQWJUSRqiiQbubmT-RtEJuQi7DCG1XjkFHKcM3PgRXp8Kw/exec";
+
+    // Client ID Google OAuth Anda untuk Google Sign-In asli.
+    // Jika dibiarkan default, website akan otomatis masuk ke opsi "Simulasi Google Login" yang sangat ramah pengujian.
+    const GOOGLE_CLIENT_ID = "687395098639-g52ukdmjvna1f8724n8jc4sem0ag3oik.apps.googleusercontent.com";
+
+    // List Link Misi Sponsor (Silakan ganti URL link ini sesuka Anda)
+    const DAILY_MISSIONS = [
+      { id: "misi_1", title: "Sponsor Nexus 1", reward: 1500, url: "https://www.google.com" },
+      { id: "misi_2", title: "Sponsor Nexus 2", reward: 1500, url: "https://www.wikipedia.org" },
+      { id: "misi_3", title: "Sponsor Nexus 3", reward: 1500, url: "https://www.youtube.com" },
+      { id: "misi_4", title: "Sponsor Nexus 4", reward: 1500, url: "https://www.github.com" },
+      { id: "misi_5", title: "Sponsor Nexus 5", reward: 1500, url: "https://news.google.com" }
+    ];
+
+    // State Aplikasi
+    let isLiveDatabase = false;
+    let currentUser = null; // Menyimpan data akun saat login
+
+    // Database Alternatif / Offline (Simulasi jika URL Apps Script kosong)
+    let mockDB = {
+      users: [],
+      withdraws: [],
+      referrals: []
+    };
+
+    // Load State Saat Awal Render
+    window.addEventListener('load', async () => {
+      // Inisialisasi ikon Lucide
+      lucide.createIcons();
+      
+      // Ambil riwayat input rujukan referral di URL browser (?ref=KODE_REFERRAL)
+      const urlParams = new URLSearchParams(window.location.search);
+      const refCode = urlParams.get('ref');
+      if (refCode) {
+        localStorage.setItem('referredBy', refCode.toUpperCase());
+        showToast("referral_captured", `Kode referral: "${refCode}" terpasang otomatis!`, "info");
+      }
+
+      // Hubungkan ke Database API
+      await connectToAppsScript();
+
+      // Setup Google Sign-In SDK
+      initGoogleSignInSDK();
+
+      // Periksa sesi login tersimpan sebelumnya (Persistent Session)
+      const savedSession = localStorage.getItem('nexusSession');
+      if (savedSession) {
+        currentUser = JSON.parse(savedSession);
+        showToast("session_login", `Sesi login otomatis aktif! Halo, ${currentUser.username}.`, "success");
+        renderDashboard();
+      } else {
+        switchAuthTab('login');
+      }
+    });
+
+    // ================= FITUR: SHOW/HIDE PASSWORD =================
+    function togglePasswordVisibility(inputId, toggleBtn) {
+      const passwordInput = document.getElementById(inputId);
+      const icon = toggleBtn.querySelector('i');
+      
+      if (passwordInput.type === "password") {
+        passwordInput.type = "text";
+        icon.setAttribute('data-lucide', 'eye-off');
+      } else {
+        passwordInput.type = "password";
+        icon.setAttribute('data-lucide', 'eye');
+      }
+      lucide.createIcons();
+    }
+
+    // ================= INTEGRASI GOOGLE SIGN-IN SDK =================
+    function initGoogleSignInSDK() {
+      // Periksa jika Client ID sudah diganti dan valid (bukan teks default)
+      if (GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.includes("687395098639-g52ukdmjvna1f8724n8jc4sem0ag3oik.apps.googleusercontent.com")) {
+        try {
+          google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleGoogleSignInResponse
+          });
+          
+          // Render tombol Google Sign-In Resmi ke kedua container
+          google.accounts.id.renderButton(
+            document.getElementById("googleBtnLogin"),
+            { theme: "dark", size: "large", width: "350" }
+          );
+          
+          google.accounts.id.renderButton(
+            document.getElementById("googleBtnRegister"),
+            { theme: "dark", size: "large", width: "350" }
+          );
+        } catch (error) {
+          console.warn("Kesalahan menginisialisasi Google Sign-In SDK:", error);
+        }
+      } else {
+        // Mode Demo: Ganti kontainer tombol dengan informasi simulasi
+        document.getElementById("googleBtnLogin").innerHTML = `
+          <div class="text-xs text-slate-500 mb-2 italic">Dapatkan Google Client ID asli untuk mengaktifkan tombol OAuth resmi.</div>
+        `;
+        document.getElementById("googleBtnRegister").innerHTML = `
+          <div class="text-xs text-slate-500 mb-2 italic">Dapatkan Google Client ID asli untuk mengaktifkan tombol OAuth resmi.</div>
+        `;
+      }
+    }
+
+    // Callback pemrosesan token JWT setelah user sukses login via Google SDK asli
+    async function handleGoogleSignInResponse(response) {
+      showLoading(true, "Mengonfirmasi akun Google...");
+      try {
+        // Decode JWT payload token dari Google secara lokal di frontend
+        const base64Url = response.credential.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+          return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+
+        const googleProfile = JSON.parse(jsonPayload);
+        const gmail = googleProfile.email;
+        const name = googleProfile.name;
+
+        await processGoogleAuth(gmail, name);
+      } catch (err) {
+        showToast("oauth_err", "Kesalahan parsing profil akun Google.", "error");
+        showLoading(false);
+      }
+    }
+
+    // Jalankan Simulasi Google Auth (Mudah untuk diuji tanpa repot menyusun Client ID di Google Cloud)
+    async function simulateGoogleAuth() {
+      showLoading(true, "Memulai simulasi login Google...");
+      setTimeout(async () => {
+        // Gunakan akun demo acak berdurasi singkat
+        const mockEmails = ["reza.pratama@gmail.com", "ahmad.dahlan@gmail.com", "siti.aminah@gmail.com", "budi.handoko@gmail.com", "dewi.lestari@gmail.com"];
+        const mockNames = ["Reza Pratama", "Ahmad Dahlan", "Siti Aminah", "Budi Handoko", "Dewi Lestari"];
+        
+        const randomIndex = Math.floor(Math.random() * mockEmails.length);
+        const gmail = mockEmails[randomIndex];
+        const name = mockNames[randomIndex];
+
+        await processGoogleAuth(gmail, name);
+      }, 1200);
+    }
+
+    // Memproses payload Gmail & Nama Google ke database real-time / simulasi offline
+    async function processGoogleAuth(gmail, name) {
+      const referredBy = localStorage.getItem('referredBy') || "";
+      
+      if (isLiveDatabase) {
+        try {
+          const res = await callBackend({
+            action: "googleAuth",
+            gmail: gmail,
+            name: name,
+            referredBy: referredBy
+          });
+
+          showLoading(false);
+          if (res.success) {
+            currentUser = res.data;
+            localStorage.setItem('nexusSession', JSON.stringify(currentUser));
+            showToast("oauth_success", res.message, "success");
+            renderDashboard();
+          } else {
+            showToast("oauth_failed", res.message, "error");
+          }
+        } catch (e) {
+          showLoading(false);
+          showToast("oauth_server_err", "Gagal mengirim data Google ke server.", "error");
+        }
+      } else {
+        // SISTEM SIMULASI OFFLINE (Mock DB)
+        let foundUser = mockDB.users.find(u => u.gmail.toLowerCase() === gmail.toLowerCase());
+        
+        if (!foundUser) {
+          // Buat akun baru dalam mode simulasi
+          const newId = "USR-" + Math.floor(100000 + Math.random() * 900000);
+          const refCode = name.toUpperCase().replace(/\s/g, "") + Math.floor(100 + Math.random() * 900);
+          let initialSaldo = 5000; // Bonus Signup Rp 5.000
+
+          foundUser = {
+            id: newId,
+            username: name.replace(/\s/g, "").toLowerCase() + Math.floor(10 + Math.random() * 90),
+            gmail: gmail,
+            referralCode: refCode,
+            referredBy: referredBy,
+            saldo: initialSaldo,
+            tanggalDaftar: new Date().toLocaleString("id-ID")
+          };
+
+          // Berikan bonus saldo ke pengundang (simulasi)
+          if (referredBy) {
+            const referrer = mockDB.users.find(u => u.referralCode === referredBy);
+            if (referrer) {
+              referrer.saldo += 10000; // Bonus Referral Rp 10.000
+              mockDB.referrals.push({
+                id: "REF-" + Math.floor(1000 + Math.random() * 9000),
+                referrerCode: referredBy,
+                referrerUsername: referrer.username,
+                referredUsername: foundUser.username,
+                bonus: 10000,
+                tanggal: new Date().toLocaleString("id-ID")
+              });
+            }
+          }
+
+          mockDB.users.push(foundUser);
+          showToast("mock_reg_google", "Registrasi akun Google (Simulasi) berhasil! Bonus Rp 5.000 masuk.", "success");
+        } else {
+          showToast("mock_login_google", "Selamat datang kembali! Login Google (Simulasi) berhasil.", "success");
+        }
+
+        currentUser = foundUser;
+        localStorage.setItem('nexusSession', JSON.stringify(currentUser));
+        showLoading(false);
+        renderDashboard();
+      }
+    }
+
+    // ================= PENGECEKAN KONEKSI API BACKEND =================
+    async function connectToAppsScript() {
+      // Deteksi dini jika URL Apps Script kosong / belum diatur
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("https://script.google.com/macros/s/AKfycbyglupiJI-AAd1gPJySijn6AQWJUSRqiiQbubmT-RtEJuQi7DCG1XjkFHKcM3PgRXp8Kw/exec")) {
+        setOfflineState();
+        return;
+      }
+      
+      showLoading(true, "Memeriksa status server Google Apps Script...");
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors", // Mode aman bypass CORS Google Redirect
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "ping" })
+        });
+        
+        // Atur UI ke mode Aktif
+        isLiveDatabase = true;
+        document.getElementById("apiStatusBadge").className = "flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-semibold text-emerald-400 transition-all-300";
+        document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+        document.getElementById("statusText").innerText = "Database Live Terhubung";
+        showToast("conn_success", "Terhubung dengan sukses ke Google Sheets!", "success");
+      } catch (err) {
+        console.warn("Koneksi gagal:", err);
+        setOfflineState();
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function setOfflineState() {
+      isLiveDatabase = false;
+      document.getElementById("apiStatusBadge").className = "flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-xs font-semibold text-amber-400 transition-all-300";
+      document.getElementById("statusDot").className = "w-2 h-2 rounded-full bg-amber-500";
+      document.getElementById("statusText").innerText = "Mode Demo (Offline)";
+    }
+
+    // Helper panggil request POST ke Apps Script
+    async function callBackend(payload) {
+      if (!isLiveDatabase) return { success: false, message: "Server offline." };
+      
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(payload)
+      });
+      return await response.json();
+    }
+
+    // ================= NAVIGASI AUTH TAB =================
+    function switchAuthTab(type) {
+      const loginTab = document.getElementById("tabBtnLogin");
+      const registerTab = document.getElementById("tabBtnRegister");
+      const loginForm = document.getElementById("loginFormSection");
+      const registerForm = document.getElementById("registerFormSection");
+
+      if (type === 'login') {
+        loginTab.className = "flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all-300 bg-brand-600 text-white shadow-lg";
+        registerTab.className = "flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all-300 text-slate-400 hover:text-white";
+        loginForm.classList.remove("hidden");
+        registerForm.classList.add("hidden");
+      } else {
+        registerTab.className = "flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all-300 bg-indigo-600 text-white shadow-lg";
+        loginTab.className = "flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all-300 text-slate-400 hover:text-white";
+        loginForm.classList.add("hidden");
+        registerForm.classList.remove("hidden");
+      }
+    }
+
+    // ================= ALUR LOGIN & REGISTRASI MANUAL (GMAIL/PASSWORD) =================
+    async function handleAuthSubmit(event, mode) {
+      event.preventDefault();
+      
+      if (mode === 'login') {
+        const gmail = document.getElementById("loginGmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        
+        showLoading(true, "Memvalidasi kredensial login...");
+        
+        if (isLiveDatabase) {
+          try {
+            const res = await callBackend({ action: "login", gmail, password });
+            showLoading(false);
+            if (res.success) {
+              currentUser = res.data;
+              localStorage.setItem('nexusSession', JSON.stringify(currentUser));
+              showToast("login_ok", res.message, "success");
+              renderDashboard();
+            } else {
+              showToast("login_fail", res.message, "error");
+            }
+          } catch (e) {
+            showLoading(false);
+            showToast("err_net", "Kesalahan koneksi internet.", "error");
+          }
+        } else {
+          // Simulasi offline login
+          setTimeout(() => {
+            showLoading(false);
+            const user = mockDB.users.find(u => u.gmail.toLowerCase() === gmail.toLowerCase());
+            if (user && password.length >= 6) { // Simulasi login sederhana
+              currentUser = user;
+              localStorage.setItem('nexusSession', JSON.stringify(currentUser));
+              showToast("login_mock_ok", "Login Berhasil (Mode Simulasi)!", "success");
+              renderDashboard();
+            } else {
+              showToast("login_mock_fail", "Gmail tidak ditemukan atau kata sandi tidak cocok.", "error");
+            }
+          }, 800);
+        }
+        
+      } else {
+        // Registrasi Akun Manual
+        const username = document.getElementById("registerUsername").value.trim();
+        const gmail = document.getElementById("registerGmail").value.trim();
+        const password = document.getElementById("registerPassword").value;
+        const referredBy = document.getElementById("registerReferral").value.trim().toUpperCase();
+        
+        showLoading(true, "Memproses pendaftaran akun...");
+        
+        if (isLiveDatabase) {
+          try {
+            const res = await callBackend({ action: "register", username, gmail, password, referredBy });
+            showLoading(false);
+            if (res.success) {
+              currentUser = res.data;
+              localStorage.setItem('nexusSession', JSON.stringify(currentUser));
+              showToast("reg_ok", res.message, "success");
+              renderDashboard();
+            } else {
+              showToast("reg_fail", res.message, "error");
+            }
+          } catch (e) {
+            showLoading(false);
+            showToast("err_net", "Gagal mendaftar ke server database.", "error");
+          }
+        } else {
+          // Simulasi offline register
+          setTimeout(() => {
+            showLoading(false);
+            if (mockDB.users.some(u => u.username.toLowerCase() === username.toLowerCase() || u.gmail.toLowerCase() === gmail.toLowerCase())) {
+              showToast("reg_fail_dup", "Gmail atau Username sudah terpakai di sistem.", "error");
+              return;
+            }
+            
+            const newId = "USR-" + Math.floor(100000 + Math.random() * 900000);
+            const refCode = username.toUpperCase().replace(/[^A-Z0-9]/g, "") + Math.floor(100 + Math.random() * 900);
+            let initialSaldo = 5000; // Bonus Signup Rp 5.000
+            
+            const newUser = {
+              id: newId,
+              username,
+              gmail,
+              referralCode: refCode,
+              referredBy: referredBy,
+              saldo: initialSaldo,
+              tanggalDaftar: new Date().toLocaleString("id-ID")
+            };
+            
+            // Berikan bonus ke pengundang (simulasi)
+            if (referredBy) {
+              const referrer = mockDB.users.find(u => u.referralCode === referredBy);
+              if (referrer) {
+                referrer.saldo += 10000; // Bonus Referral Rp 10.000
+                mockDB.referrals.push({
+                  id: "REF-" + Math.floor(1000 + Math.random() * 9000),
+                  referrerCode: referredBy,
+                  referrerUsername: referrer.username,
+                  referredUsername: username,
+                  bonus: 10000,
+                  tanggal: new Date().toLocaleString("id-ID")
+                });
+              }
+            }
+            
+            mockDB.users.push(newUser);
+            currentUser = newUser;
+            localStorage.setItem('nexusSession', JSON.stringify(currentUser));
+            showToast("reg_mock_ok", "Registrasi Berhasil (Mode Simulasi)! Bonus Rp 5.000 telah masuk.", "success");
+            renderDashboard();
+          }, 1000);
+        }
+      }
+    }
+
+    // ================= KELUAR AKUN / LOGOUT =================
+    function logout() {
+      localStorage.removeItem('nexusSession');
+      currentUser = null;
+      document.getElementById("dashboardContainer").classList.add("hidden");
+      document.getElementById("authContainer").classList.remove("hidden");
+      switchAuthTab('login');
+      showToast("logout_ok", "Anda telah aman keluar dari dashboard.", "info");
+    }
+
+    // ================= MERENDER STATISTIK DASHBOARD =================
+    async function renderDashboard() {
+      if (!currentUser) return;
+      
+      // Sembunyikan layar Login, tampilkan layar Dashboard
+      document.getElementById("authContainer").classList.add("hidden");
+      document.getElementById("dashboardContainer").classList.remove("hidden");
+      
+      // Set info biodata dasar
+      document.getElementById("dashUsername").innerText = currentUser.username;
+      document.getElementById("dashEmail").innerText = currentUser.gmail;
+      document.getElementById("dashRefCode").innerText = currentUser.referralCode;
+      
+      // Susun Tautan referral link share
+      const domain = window.location.origin + window.location.pathname;
+      document.getElementById("referralUrlInput").value = `${domain}?ref=${currentUser.referralCode}`;
+      
+      // Tarik data detail statis & transaksi log (Withdraws & Referrals)
+      showLoading(true, "Sinkronisasi data dashboard...");
+      
+      if (isLiveDatabase) {
+        try {
+          const res = await callBackend({ action: "getDashboardData", userId: currentUser.id });
+          showLoading(false);
+          if (res.success) {
+            // Update saldo & data terbaru
+            currentUser = res.data.profile;
+            document.getElementById("dashSaldo").innerText = "Rp " + currentUser.saldo.toLocaleString("id-ID");
+            document.getElementById("dashRefCount").innerText = res.data.referrals.count + " Orang";
+            document.getElementById("dashRefTotalBonus").innerText = "Rp " + res.data.referrals.totalBonus.toLocaleString("id-ID");
+            
+            // Render list tabel history
+            renderTableWithdraws(res.data.withdraws);
+            renderTableReferrals(res.data.referrals.list);
+          } else {
+            showToast("get_stat_fail", res.message, "error");
+          }
+        } catch (e) {
+          showLoading(false);
+          showToast("get_stat_err", "Gagal memuat statistik database online.", "error");
+        }
+      } else {
+        // Render dari database simulasi offline (Simulasi)
+        setTimeout(() => {
+          showLoading(false);
+          // Cari saldo terupdate dari localDB
+          const localUser = mockDB.users.find(u => u.id === currentUser.id);
+          if (localUser) {
+            currentUser = localUser;
+          }
+          
+          const filteredRefs = mockDB.referrals.filter(r => r.referrerCode === currentUser.referralCode);
+          const filteredWds = mockDB.withdraws.filter(w => w.userId === currentUser.id);
+          
+          const sumBonusRef = filteredRefs.reduce((acc, curr) => acc + curr.bonus, 0);
+          
+          document.getElementById("dashSaldo").innerText = "Rp " + currentUser.saldo.toLocaleString("id-ID");
+          document.getElementById("dashRefCount").innerText = filteredRefs.length + " Orang";
+          document.getElementById("dashRefTotalBonus").innerText = "Rp " + sumBonusRef.toLocaleString("id-ID");
+          
+          renderTableWithdraws(filteredWds);
+          renderTableReferrals(filteredRefs);
+        }, 600);
+      }
+
+      // Render Misi Harian
+      renderMissions();
+    }
+
+    // ================= RENDERING DATA TABEL LOGS =================
+    function renderTableWithdraws(list) {
+      const tbody = document.getElementById("tableWithdrawBody");
+      tbody.innerHTML = "";
+      
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-500">Belum ada transaksi penarikan dana terdaftar.</td></tr>`;
+        return;
+      }
+      
+      list.reverse().forEach(wd => {
+        let statusBadge = "";
+        if (wd.status === "Pending") {
+          statusBadge = `<span class="px-2 py-1 rounded-md bg-amber-500/10 text-amber-400 font-bold">Pending</span>`;
+        } else if (wd.status === "Success") {
+          statusBadge = `<span class="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-400 font-bold">Selesai</span>`;
+        } else {
+          statusBadge = `<span class="px-2 py-1 rounded-md bg-rose-500/10 text-rose-400 font-bold">Ditolak</span>`;
+        }
+        
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-800/30 transition-all-300">
+            <td class="py-3 pr-4 font-semibold text-slate-300">${wd.id}</td>
+            <td class="py-3 pr-4 font-medium text-slate-400">${wd.metode}</td>
+            <td class="py-3 pr-4 font-bold text-slate-200">Rp ${wd.jumlah.toLocaleString("id-ID")}</td>
+            <td class="py-3 pr-4 text-center">${statusBadge}</td>
+            <td class="py-3 text-slate-500">${wd.tanggal}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderTableReferrals(list) {
+      const tbody = document.getElementById("tableReferralBody");
+      tbody.innerHTML = "";
+      
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-500">Belum ada teman yang bergabung melalui referral Anda.</td></tr>`;
+        return;
+      }
+      
+      list.reverse().forEach(ref => {
+        tbody.innerHTML += `
+          <tr class="hover:bg-slate-800/30 transition-all-300">
+            <td class="py-3 pr-4 font-semibold text-slate-300">@${ref.referredUsername}</td>
+            <td class="py-3 pr-4 font-bold text-brand-400">+Rp ${ref.bonus.toLocaleString("id-ID")}</td>
+            <td class="py-3 text-slate-500">${ref.tanggal}</td>
+          </tr>
+        `;
+      });
+    }
+
+    // ================= RENDERING SISTEM MISI & COUNTDOWN =================
+    function getTodayString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function renderMissions() {
+      const grid = document.getElementById("missionGridContainer");
+      grid.innerHTML = "";
+
+      // Membaca riwayat penyelesaian misi dari penyimpanan lokal (localstorage)
+      const finishedMissions = JSON.parse(localStorage.getItem(`misis_${currentUser.id}_${getTodayString()}`) || "[]");
+
+      DAILY_MISSIONS.forEach(mission => {
+        const isDone = finishedMissions.includes(mission.id);
+
+        let buttonHTML = "";
+        if (isDone) {
+          buttonHTML = `
+            <button disabled class="w-full py-2 bg-slate-800 text-slate-500 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-not-allowed">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Selesai
+            </button>
+          `;
+        } else {
+          buttonHTML = `
+            <button onclick="startMissionTimer('${mission.id}', '${mission.url}')" id="btn_${mission.id}" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all-300 flex items-center justify-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Mulai Misi
+            </button>
+          `;
+        }
+
+        grid.innerHTML += `
+          <div class="bg-slate-950/60 border border-slate-800/60 p-4 rounded-2xl flex flex-col justify-between gap-4 transition-all-300 hover:border-slate-700" id="card_${mission.id}">
+            <div>
+              <div class="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-2.5">
+                <i data-lucide="link" class="w-4.5 h-4.5"></i>
+              </div>
+              <h4 class="text-xs font-extrabold text-slate-200 truncate">${mission.title}</h4>
+              <p class="text-[11px] text-emerald-400 font-bold mt-1">+Rp ${mission.reward.toLocaleString("id-ID")}</p>
+            </div>
+            
+            <div id="action_container_${mission.id}">
+              ${buttonHTML}
+            </div>
+          </div>
+        `;
+      });
+
+      // Reload ikon yang baru masuk ke dokumen
+      lucide.createIcons();
+    }
+
+    // Pemicu Pengatur Waktu Klik Misi
+    function startMissionTimer(missionId, targetUrl) {
+      // 1. Buka tab baru link sponsor target
+      window.open(targetUrl, '_blank');
+
+      // 2. Ubah UI tombol menjadi progres countdown
+      const actionContainer = document.getElementById(`action_container_${missionId}`);
+      let secondsLeft = 30;
+
+      actionContainer.innerHTML = `
+        <div class="w-full text-center space-y-1">
+          <div class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Tunggu Sponsor...</div>
+          <div class="py-1.5 bg-slate-800 text-amber-400 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5" id="timer_${missionId}">
+            <i data-lucide="hourglass" class="w-3.5 h-3.5 animate-spin"></i> ${secondsLeft} Detik
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+
+      // Interval hitung mundur 30 detik
+      const countdown = setInterval(() => {
+        secondsLeft--;
+        const timerText = document.getElementById(`timer_${missionId}`);
+        if (timerText) {
+          timerText.innerHTML = `<i data-lucide="hourglass" class="w-3.5 h-3.5 animate-spin"></i> ${secondsLeft} Detik`;
+          lucide.createIcons();
+        }
+
+        if (secondsLeft <= 0) {
+          clearInterval(countdown);
+          // Ganti tombol menjadi "Klaim Saldo"
+          actionContainer.innerHTML = `
+            <button onclick="claimMissionReward('${missionId}')" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 animate-bounce text-white text-xs font-extrabold rounded-xl transition-all-300 flex items-center justify-center gap-1.5">
+              <i data-lucide="gift" class="w-3.5 h-3.5"></i> Klaim Bonus
+            </button>
+          `;
+          lucide.createIcons();
+        }
+      }, 1000);
+    }
+
+    // Memproses Pengklaiman Bonus Misi Sponsor
+    async function claimMissionReward(missionId) {
+      showLoading(true, "Klaim bonus saldo misi...");
+
+      if (isLiveDatabase) {
+        try {
+          const res = await callBackend({
+            action: "completeMission",
+            userId: currentUser.id,
+            missionId: missionId
+          });
+
+          showLoading(false);
+          if (res.success) {
+            // Amankan pencatatan status selesai
+            saveMissionLocalStorage(missionId);
+            
+            showToast("claim_success", res.message, "success");
+            renderDashboard();
+          } else {
+            showToast("claim_fail", res.message, "error");
+          }
+        } catch (e) {
+          showLoading(false);
+          showToast("claim_err", "Gagal memproses klaim ke server database.", "error");
+        }
+      } else {
+        // Mode Simulasi Offline
+        setTimeout(() => {
+          showLoading(false);
+          saveMissionLocalStorage(missionId);
+
+          // Update saldo offline localDB
+          const userIdx = mockDB.users.findIndex(u => u.id === currentUser.id);
+          if (userIdx !== -1) {
+            mockDB.users[userIdx].saldo += 1500;
+          }
+
+          showToast("claim_mock_ok", "Klaim Misi Berhasil (Simulasi)! Rp 1.500 ditambahkan ke saldo Anda.", "success");
+          renderDashboard();
+        }, 800);
+      }
+    }
+
+    function saveMissionLocalStorage(missionId) {
+      const today = getTodayString();
+      const finishedMissions = JSON.parse(localStorage.getItem(`misis_${currentUser.id}_${today}`) || "[]");
+      if (!finishedMissions.includes(missionId)) {
+        finishedMissions.push(missionId);
+      }
+      localStorage.setItem(`misis_${currentUser.id}_${today}`, JSON.stringify(finishedMissions));
+    }
+
+    // ================= PENGAJUAN FORM PENARIKAN (WITHDRAW) =================
+    async function handleWithdrawSubmit(event) {
+      event.preventDefault();
+
+      const nama = document.getElementById("wdNama").value.trim();
+      const metode = document.getElementById("wdMetode").value;
+      const noRekening = document.getElementById("wdNoRek").value.trim();
+      const jumlah = Number(document.getElementById("wdJumlah").value);
+
+      if (jumlah < 10000) {
+        showToast("wd_err_min", "Minimal penarikan dana adalah Rp 10.000.", "error");
+        return;
+      }
+
+      if (currentUser.saldo < jumlah) {
+        showToast("wd_err_saldo", "Maaf, saldo akun Anda tidak mencukupi.", "error");
+        return;
+      }
+
+      showLoading(true, "Mengirim pengajuan penarikan...");
+
+      if (isLiveDatabase) {
+        try {
+          const res = await callBackend({
+            action: "withdraw",
+            userId: currentUser.id,
+            nama,
+            metode,
+            noRekening,
+            jumlah
+          });
+
+          showLoading(false);
+          if (res.success) {
+            showToast("wd_ok", res.message, "success");
+            
+            // Reset input form
+            document.getElementById("wdNama").value = "";
+            document.getElementById("wdNoRek").value = "";
+            document.getElementById("wdJumlah").value = "";
+            
+            renderDashboard();
+          } else {
+            showToast("wd_fail", res.message, "error");
+          }
+        } catch (e) {
+          showLoading(false);
+          showToast("wd_err_net", "Kesalahan jaringan, gagal mengirim request.", "error");
+        }
+      } else {
+        // Simulasi Offline Withdraw
+        setTimeout(() => {
+          showLoading(false);
+          const userIdx = mockDB.users.findIndex(u => u.id === currentUser.id);
+          if (userIdx !== -1) {
+            mockDB.users[userIdx].saldo -= jumlah;
+          }
+
+          const wdId = "WDX-" + Math.floor(100000 + Math.random() * 900000);
+          mockDB.withdraws.push({
+            id: wdId,
+            userId: currentUser.id,
+            username: currentUser.username,
+            nama: nama,
+            metode: metode,
+            noRek: noRekening,
+            jumlah: jumlah,
+            status: "Pending",
+            tanggal: new Date().toLocaleString("id-ID")
+          });
+
+          showToast("wd_mock_ok", "Pengajuan withdraw (Simulasi) berhasil terdaftar! Saldo dipotong otomatis.", "success");
+          
+          document.getElementById("wdNama").value = "";
+          document.getElementById("wdNoRek").value = "";
+          document.getElementById("wdJumlah").value = "";
+          
+          renderDashboard();
+        }, 1000);
+      }
+    }
+
+    // ================= PROSES COPY REFERRAL KE CLIPBOARD =================
+    function copyReferralLink() {
+      const input = document.getElementById("referralUrlInput");
+      input.select();
+      input.setSelectionRange(0, 99999); // Untuk perangkat mobile
+      
+      try {
+        document.execCommand('copy');
+        showToast("copy_ok", "Tautan referral Anda berhasil disalin ke clipboard!", "success");
+      } catch (err) {
+        showToast("copy_fail", "Gagal menyalin tautan secara otomatis.", "error");
+      }
+    }
+
+    // ================= TOAST NOTIFIKASI CONTROLLER =================
+    function showToast(id, message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      
+      // Batasi maksimal 3 toast di layar agar rapi
+      if (container.children.length >= 3) {
+        container.removeChild(container.firstChild);
+      }
+      
+      let themeClass = "bg-slate-900 border-slate-800 text-slate-100";
+      let iconHTML = `<i data-lucide="info" class="text-blue-400 w-5 h-5"></i>`;
+
+      if (type === "success") {
+        themeClass = "bg-emerald-950/95 border-emerald-500/20 text-emerald-100";
+        iconHTML = `<i data-lucide="check-circle-2" class="text-emerald-400 w-5 h-5"></i>`;
+      } else if (type === "error") {
+        themeClass = "bg-rose-950/95 border-rose-500/20 text-rose-100";
+        iconHTML = `<i data-lucide="alert-triangle" class="text-rose-400 w-5 h-5"></i>`;
+      }
+
+      const toast = document.createElement("div");
+      toast.id = `toast_${id}`;
+      toast.className = `${themeClass} border p-4 rounded-2xl shadow-2xl flex items-start gap-3 transition-all-300 transform translate-y-2 opacity-0 w-full`;
+      toast.innerHTML = `
+        <div class="shrink-0 mt-0.5">${iconHTML}</div>
+        <div class="flex-grow">
+          <p class="text-xs font-semibold leading-relaxed">${message}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-slate-500 hover:text-slate-300 shrink-0 outline-none">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      // Trigger Animasi Masuk
+      setTimeout(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      }, 50);
+
+      // Otomatis Hapus setelah 4.5 Detik
+      setTimeout(() => {
+        if (toast.parentElement) {
+          toast.classList.add("translate-y-2", "opacity-0");
+          setTimeout(() => toast.remove(), 300);
+        }
+      }, 4500);
+    }
+
+    // ================= LOADING ANIME CONTROLLER =================
+    function showLoading(show, message = "Memuat data...") {
+      const overlay = document.getElementById("loadingOverlay");
+      const text = document.getElementById("loadingText");
+      if (show) {
+        text.innerText = message;
+        overlay.classList.remove("hidden");
+      } else {
+        overlay.classList.add("hidden");
+      }
+    }
+  </script>
+</body>
+</html>
